@@ -1,0 +1,53 @@
+name: "Killswitch"
+
+run-name: "dev ${{ inputs.dev }}, hom ${{ inputs.hom }}, prod ${{ inputs.prod }}"
+
+on:
+  workflow_dispatch:
+    inputs:
+      dev:
+        type: choice
+        options: [destroy, deploy, nada]
+        default: destroy
+      hom:
+        type: choice
+        options: [destroy, deploy, nada]
+        default: destroy
+      prod:
+        type: choice
+        options: [destroy, deploy, nada]
+        default: destroy
+
+permissions:
+  contents: read
+
+jobs:
+  dev:
+    if: inputs.dev != 'nada'
+    uses: ./.github/workflows/ambiente.yml
+    concurrency:
+      group: killswitch-dev
+    with:
+      environment: dev
+      acao: ${{ inputs.dev }}
+    secrets: inherit
+
+  hom:
+    if: inputs.hom != 'nada'
+    uses: ./.github/workflows/ambiente.yml
+    concurrency:
+      group: killswitch-hom
+    with:
+      environment: hom
+      acao: ${{ inputs.hom }}
+    secrets: inherit
+
+  prod:
+    if: inputs.prod != 'nada'
+    uses: ./.github/workflows/ambiente.yml
+    concurrency:
+      group: killswitch-prod
+    with:
+      environment: prod
+      acao: ${{ inputs.prod }}
+    secrets: inherit

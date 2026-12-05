@@ -1,0 +1,109 @@
+name: "Ambiente"
+
+# deploy: rds, eks e serviços; destroy: serviços, eks e rds
+on:
+  workflow_call:
+    inputs:
+      environment:
+        type: string
+        required: true
+      acao:
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  rds-deploy:
+    name: RDS
+    if: inputs.acao == 'deploy'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/disparar
+        with:
+          repo: g52-infra-rds-tech-challenge
+          environment: ${{ inputs.environment }}
+          destroy: "false"
+          token: ${{ secrets.GH_OPS_TOKEN }}
+
+  eks-deploy:
+    name: EKS
+    needs: rds-deploy
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/disparar
+        with:
+          repo: g52-infra-eks-tech-challenge
+          environment: ${{ inputs.environment }}
+          destroy: "false"
+          token: ${{ secrets.GH_OPS_TOKEN }}
+
+  servicos-deploy:
+    name: ${{ matrix.servico }}
+    needs: eks-deploy
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        servico: [os, billing, execution]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/disparar
+        with:
+          repo: g52-${{ matrix.servico }}-service-tech-challenge
+          environment: ${{ inputs.environment }}
+          destroy: "false"
+          token: ${{ secrets.GH_OPS_TOKEN }}
+
+  servicos-destroy:
+    name: ${{ matrix.servico }}
+    if: inputs.acao == 'destroy'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        servico: [os, billing, execution]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/disparar
+        with:
+          repo: g52-${{ matrix.servico }}-service-tech-challenge
+          environment: ${{ inputs.environment }}
+          destroy: "true"
+          token: ${{ secrets.GH_OPS_TOKEN }}
+
+  # se um serviço falhar o destroy para aqui, senão o eks sai com ingress e alb pendurados
+  eks-destroy:
+    name: EKS
+    needs: servicos-destroy
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/disparar
+        with:
+          repo: g52-infra-eks-tech-challenge
+          environment: ${{ inputs.environment }}
+          destroy: "true"
+          token: ${{ secrets.GH_OPS_TOKEN }}
+
+  rds-destroy:
+    name: RDS
+    needs: eks-destroy
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/disparar
+        with:
+          repo: g52-infra-rds-tech-challenge
+          environment: ${{ inputs.environment }}
+          destroy: "true"
+          token: ${{ secrets.GH_OPS_TOKEN }}
