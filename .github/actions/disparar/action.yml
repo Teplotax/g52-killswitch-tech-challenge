@@ -1,0 +1,23 @@
+name: Disparar deploy manual
+description: Dispara o workflow "Deploy manual" de um repositório e espera terminar
+
+inputs:
+  repo:
+    required: true
+  environment:
+    required: true
+  destroy:
+    required: true
+  token:
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.token }}
+        REPO: Teplotax/${{ inputs.repo }}
+        ENVIRONMENT: ${{ inputs.environment }}
+        DESTROY: ${{ inputs.destroy }}
+      run: ${{ github.action_path }}/disparar.sh
