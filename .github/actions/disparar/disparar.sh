@@ -42,4 +42,19 @@ URL="https://github.com/$REPO/actions/runs/$RUN"
 echo "$URL"
 echo "- $ACAO $ENVIRONMENT: [${REPO#Teplotax/}]($URL)" >> "$GITHUB_STEP_SUMMARY"
 
-gh run watch "$RUN" -R "$REPO" --exit-status --interval 30 > /dev/null
+# consulta própria em vez de gh run watch, que cai com qualquer 5xx da api
+FALHAS=0
+while true; do
+  sleep 30
+  if ! ESTADO=$(gh run view "$RUN" -R "$REPO" --json status,conclusion --jq '.status + " " + .conclusion' 2>/dev/null); then
+    FALHAS=$((FALHAS + 1))
+    [ "$FALHAS" -ge 10 ] && { echo "api do github falhou 10 vezes seguidas" >&2; exit 1; }
+    continue
+  fi
+  FALHAS=0
+  read -r STATUS CONCLUSAO <<< "$ESTADO"
+  [ "$STATUS" == "completed" ] && break
+done
+
+echo "terminou: $CONCLUSAO"
+[ "$CONCLUSAO" == "success" ]
