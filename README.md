@@ -8,8 +8,8 @@ Em **Actions > Killswitch > Run workflow**, escolha a ação de cada ambiente:
 
 | Opção | O que faz |
 |---|---|
-| `destroy` | Serviços (OS, Billing e Execution em paralelo), depois EKS, depois RDS |
-| `deploy` | RDS, depois EKS, depois os serviços em paralelo |
+| `destroy` | Serviços (OS, Billing e Execution em paralelo), depois EKS e RDS, com o SQS em paralelo aos dois |
+| `deploy` | RDS e depois EKS, com o SQS em paralelo aos dois, e por fim os serviços em paralelo |
 | `nada` | Não mexe no ambiente |
 
 O padrão é `destroy` nos três. Os ambientes rodam em paralelo, e dentro de cada um uma etapa só começa quando a anterior termina com sucesso.
@@ -22,6 +22,7 @@ Segredo `GH_OPS_TOKEN`: fine-grained PAT com **Actions: read and write** e **Con
 
 - `g52-infra-rds-tech-challenge`
 - `g52-infra-eks-tech-challenge`
+- `g52-infra-sqs-tech-challenge`
 - `g52-os-service-tech-challenge`
 - `g52-billing-service-tech-challenge`
 - `g52-execution-service-tech-challenge`

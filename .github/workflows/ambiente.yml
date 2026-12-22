@@ -1,6 +1,6 @@
 name: "Ambiente"
 
-# deploy: rds, eks e serviços; destroy: serviços, eks e rds
+# deploy: rds e eks, com sqs em paralelo, depois serviços; destroy: serviços, depois eks e rds, com sqs em paralelo
 on:
   workflow_call:
     inputs:
@@ -29,6 +29,20 @@ jobs:
           destroy: "false"
           token: ${{ secrets.GH_OPS_TOKEN }}
 
+  sqs-deploy:
+    name: SQS
+    if: inputs.acao == 'deploy'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/disparar
+        with:
+          repo: g52-infra-sqs-tech-challenge
+          environment: ${{ inputs.environment }}
+          destroy: "false"
+          token: ${{ secrets.GH_OPS_TOKEN }}
+
   eks-deploy:
     name: EKS
     needs: rds-deploy
@@ -45,7 +59,7 @@ jobs:
 
   servicos-deploy:
     name: ${{ matrix.servico }}
-    needs: eks-deploy
+    needs: [eks-deploy, sqs-deploy]
     runs-on: ubuntu-latest
     timeout-minutes: 60
     strategy:
@@ -75,6 +89,20 @@ jobs:
       - uses: ./.github/actions/disparar
         with:
           repo: g52-${{ matrix.servico }}-service-tech-challenge
+          environment: ${{ inputs.environment }}
+          destroy: "true"
+          token: ${{ secrets.GH_OPS_TOKEN }}
+
+  sqs-destroy:
+    name: SQS
+    needs: servicos-destroy
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/disparar
+        with:
+          repo: g52-infra-sqs-tech-challenge
           environment: ${{ inputs.environment }}
           destroy: "true"
           token: ${{ secrets.GH_OPS_TOKEN }}
