@@ -1,6 +1,7 @@
 name: "Ambiente"
 
-# deploy: rds e eks, com sqs em paralelo, depois serviços; destroy: serviços, depois eks e rds, com sqs em paralelo
+# deploy: rds, depois eks e lambda, depois serviços; sqs em paralelo ao rds
+# destroy: serviços e lambda, depois eks e sqs, depois rds
 on:
   workflow_call:
     inputs:
@@ -39,6 +40,21 @@ jobs:
       - uses: ./.github/actions/disparar
         with:
           repo: g52-infra-sqs-tech-challenge
+          environment: ${{ inputs.environment }}
+          destroy: "false"
+          token: ${{ secrets.GH_OPS_TOKEN }}
+
+  # lê endereço e senha do rds no deploy
+  lambda-deploy:
+    name: Lambda
+    needs: rds-deploy
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/disparar
+        with:
+          repo: g52-lambda-tech-challenge
           environment: ${{ inputs.environment }}
           destroy: "false"
           token: ${{ secrets.GH_OPS_TOKEN }}
@@ -93,6 +109,21 @@ jobs:
           destroy: "true"
           token: ${{ secrets.GH_OPS_TOKEN }}
 
+  # usa o security group do rds, então sai antes dele
+  lambda-destroy:
+    name: Lambda
+    if: inputs.acao == 'destroy'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/disparar
+        with:
+          repo: g52-lambda-tech-challenge
+          environment: ${{ inputs.environment }}
+          destroy: "true"
+          token: ${{ secrets.GH_OPS_TOKEN }}
+
   sqs-destroy:
     name: SQS
     needs: servicos-destroy
@@ -124,7 +155,7 @@ jobs:
 
   rds-destroy:
     name: RDS
-    needs: eks-destroy
+    needs: [eks-destroy, lambda-destroy]
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
