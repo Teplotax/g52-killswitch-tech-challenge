@@ -9,7 +9,7 @@ Em **Actions > Killswitch > Run workflow**, escolha a ação de cada ambiente:
 | Opção | O que faz |
 |---|---|
 | `destroy` | Serviços (OS, Billing e Execution) e Lambda em paralelo, depois EKS e SQS, por fim RDS |
-| `deploy` | RDS e SQS em paralelo, depois EKS e Lambda, por fim os serviços em paralelo |
+| `deploy` | RDS e SQS em paralelo, depois EKS (com o RDS pronto) e Lambda (com a SQS pronta), por fim os serviços em paralelo |
 | `nada` | Não mexe no ambiente |
 
 O contrato (`g52-api-tech-challenge-v1-ext`) fica de fora: parado não custa nada, e o deploy dos serviços atualiza o endereço do ALB na stage.
