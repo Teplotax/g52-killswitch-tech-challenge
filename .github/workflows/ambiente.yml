@@ -1,6 +1,6 @@
 name: "Ambiente"
 
-# deploy: rds, depois eks e lambda, depois serviços; sqs em paralelo ao rds
+# deploy: rds, depois eks, depois serviços; sqs em paralelo ao rds, e a lambda depois da sqs
 # destroy: serviços e lambda, depois eks e sqs, depois rds
 on:
   workflow_call:
@@ -44,10 +44,10 @@ jobs:
           destroy: "false"
           token: ${{ secrets.GH_OPS_TOKEN }}
 
-  # lê endereço e senha do rds no deploy
+  # liga a função na fila auth-clientes
   lambda-deploy:
     name: Lambda
-    needs: rds-deploy
+    needs: sqs-deploy
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -109,7 +109,6 @@ jobs:
           destroy: "true"
           token: ${{ secrets.GH_OPS_TOKEN }}
 
-  # usa o security group do rds, então sai antes dele
   lambda-destroy:
     name: Lambda
     if: inputs.acao == 'destroy'
@@ -126,7 +125,7 @@ jobs:
 
   sqs-destroy:
     name: SQS
-    needs: servicos-destroy
+    needs: [servicos-destroy, lambda-destroy]
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -155,7 +154,7 @@ jobs:
 
   rds-destroy:
     name: RDS
-    needs: [eks-destroy, lambda-destroy]
+    needs: eks-destroy
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
